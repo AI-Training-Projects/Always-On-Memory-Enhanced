@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Always-On-Memory: REST API User Guide</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+            background-color: #f8f9fa;
+        }
+        h1, h2, h3 {
+            color: #2c3e50;
+        }
+        h1 {
+            border-bottom: 2px solid #eaecef;
+            padding-bottom: 0.3em;
+        }
+        hr {
+            border: 0;
+            border-top: 1px solid #eaecef;
+            margin: 2rem 0;
+        }
+        blockquote {
+            background: #fff;
+            border-left: 5px solid #007bff;
+            padding: 10px 20px;
+            margin: 20px 0;
+            color: #666;
+            font-style: italic;
+        }
+        pre {
+            background-color: #2d3436;
+            color: #dfe6e9;
+            padding: 1rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 0.9em;
+        }
+        code {
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+        }
+        p > code {
+            background-color: #f1f3f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            color: #d63384;
+        }
+        .meta {
+            font-size: 0.85em;
+            color: #6a737d;
+            margin-bottom: 2rem;
+        }
+        .endpoint {
+            font-weight: bold;
+            color: #007bff;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <h1>Always-On-Memory REST API User Guide</h1>
+    <p class="meta">Version: v1.0.0 | Created: 2026-07-27T22:56:00Z | Modified: 2026-07-27T22:56:00Z</p>
+
+    <p>This guide provides step-by-step instructions and Python examples for interacting with the <strong>Always-On-Memory</strong> agent via its REST API.</p>
+
+    <hr>
+
+    <h2>🚀 Setup &amp; Discovery</h2>
+    <p>The agent uses a dynamic port-hunting system. Before running scripts, check the active port in the <code>.agent_status.json</code> file located in the project root.</p>
+
+    <h3>Base URL Discovery (Python)</h3>
+    <pre><code>import json
+from pathlib import Path
+
+def get_base_url():
+    status_file = Path(".agent_status.json")
+    port = 8888
+    if status_file.exists():
+        try:
+            data = json.loads(status_file.read_text())
+            port = data.get("port", 8888)
+        except (json.JSONDecodeError, OSError, ValueError):
+            pass
+    return f"http://127.0.0.1:{port}"
+
+BASE_URL = get_base_url()
+print(f"Connecting to Agent at: {BASE_URL}")</code></pre>
+
+    <hr>
+
+    <h2>📊 1. Check System Status</h2>
+    <span class="endpoint">Endpoint: <code>GET /status</code></span>
+    <p>Retrieves real-time statistics about the memory bank and consolidation state.</p>
+    <pre><code>import requests
+
+def check_status():
+    response = requests.get(f"{BASE_URL}/status")
+    if response.status_code == 200:
+        stats = response.json()
+        print(f"Total Memories: {stats.get('total_memories')}")
+        print(f"Pending Consolidation: {stats.get('unconsolidated')}")
+    else:
+        print("Failed to reach agent.")
+
+check_status()</code></pre>
+
+    <hr>
+
+    <h2>📥 2. Ingest Information</h2>
+    <span class="endpoint">Endpoint: <code>POST /ingest</code></span>
+    <p>Sends raw text to the agent to be processed into semantic memory.</p>
+    <pre><code>def ingest_text(text, source="python_script"):
+    payload = {"text": text, "source": source}
+    response = requests.post(f"{BASE_URL}/ingest", json=payload)
+    
+    if response.status_code == 200:
+        result = response.json()
+        print(f"Status: {result['status']}")
+        print(f"Agent Summary: {result['response']}")
+    
+ingest_text("The project deadline is Friday at 5 PM.", "reminders")</code></pre>
+
+    <hr>
+
+    <h2>🔍 3. Query Memory</h2>
+    <span class="endpoint">Endpoint: <code>GET /query?q=...</code></span>
+    <p>Ask the agent questions based on its stored history.</p>
+    <pre><code>def ask_question(question):
+    params = {"q": question}
+    response = requests.get(f"{BASE_URL}/query", params=params)
+    
+    if response.status_code == 200:
+        data = response.json()
+        print(f"Q: {data['question']}")
+        print(f"A: {data['answer']}")
+
+ask_question("When is the project deadline?")</code></pre>
+
+    <hr>
+
+    <h2>🧠 4. List Recent Memories</h2>
+    <span class="endpoint">Endpoint: <code>GET /memories</code></span>
+    <p>Retrieves the 50 most recent semantic memory records.</p>
+    <pre><code>def list_memories():
+    response = requests.get(f"{BASE_URL}/memories")
+    memories = response.json().get("memories", [])
+    
+    for m in memories:
+        print(f"[{m['id']}] {m['summary'][:60]}... (Impact: {m['importance']})")
+
+list_memories()</code></pre>
+
+    <hr>
+
+    <h2>🔄 5. Trigger Consolidation</h2>
+    <span class="endpoint">Endpoint: <code>POST /consolidate</code></span>
+    <p>Forces the agent to look for patterns and connections across memories immediately.</p>
+    <pre><code>def run_consolidation():
+    response = requests.post(f"{BASE_URL}/consolidate")
+    if response.status_code == 200:
+        print("Consolidation successful.")
+        print(response.json().get("response"))
+
+run_consolidation()</code></pre>
+
+    <hr>
+
+    <h2>🗑️ 6. Delete or Clear Data</h2>
+    <h3>Delete a Single Memory</h3>
+    <span class="endpoint">Endpoint: <code>POST /delete</code></span>
+    <pre><code>def delete_memory(memory_id):
+    payload = {"memory_id": memory_id}
+    requests.post(f"{BASE_URL}/delete", json=payload)
+    print(f"Requested deletion of memory #{memory_id}")</code></pre>
+
+    <h3>Full Factory Reset</h3>
+    <span class="endpoint">Endpoint: <code>POST /clear</code></span>
+    <p><em>Warning: This wipes the database and the <code>./inbox/</code> folder.</em></p>
+    <pre><code>def factory_reset():
+    response = requests.post(f"{BASE_URL}/clear")
+    print(response.json().get("message", "System wiped."))</code></pre>
+
+</body>
+</html>

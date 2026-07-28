@@ -1,0 +1,15 @@
+
+Enhancement Tasks
+
+- created: 2026.07.27
+
+Port the memory database to DuckDB to make it more scalable and have better realtime performance.  
+
+Expand the memory metadata records to make them more descriptive and better adapted to DuckDB records. 
+
+Build a FastAPI front-end on top of DuckDB, so everything is much faster. 
+
+    Make sure the API is multi-threaded so that Agents from different projects can use it at the same time. 
+
+Create an MCP server version of a memory orchestrator so that it can receive and register memories from all over the system.  
+

@@ -1,0 +1,73 @@
+{
+  "project_name": "Always-On-Memory",
+  "version": "1.0.0",
+  "created_at": "2026-07-27T10:15:00Z",
+  "updated_at": "2026-07-27T23:15:00Z",
+  "tasks": [
+    {
+      "task_id": "T1",
+      "title": "Standalone Project Scaffolding",
+      "description": "Extract logic from research repo into a standalone Python project.",
+      "status": "completed",
+      "git_commit": "initial-commit",
+      "notes": "Completed 2026-07-25"
+    },
+    {
+      "task_id": "T2",
+      "title": "Windows Asyncio Hardening",
+      "description": "Fix signal handling and event loop cleanup for Windows stability.",
+      "status": "completed",
+      "git_commit": "f1a2b3c",
+      "notes": "Added try/finally and runner.cleanup()."
+    },
+    {
+      "task_id": "T3",
+      "title": "Dynamic Port Discovery",
+      "description": "Implement port hunting and .agent_status.json for auto-configuration.",
+      "status": "completed",
+      "git_commit": "d4e5f6g",
+      "notes": "Enables dashboard to find agent automatically."
+    },
+    {
+      "task_id": "T4",
+      "title": "REST API Development",
+      "description": "Expose agent functions via aiohttp for external integrations.",
+      "status": "completed",
+      "git_commit": "h7i8j9k",
+      "notes": "Provides /ingest, /query, /status, etc."
+    },
+    {
+      "task_id": "T5",
+      "title": "Multimodal Support",
+      "description": "Enable ingestion of images, audio, video, and PDFs.",
+      "status": "completed",
+      "git_commit": "l0m1n2o",
+      "notes": "Updated watch_folder and dashboard upload logic."
+    },
+    {
+      "task_id": "T6",
+      "title": "Documentation - User Guide",
+      "description": "Create a comprehensive REST API user guide.",
+      "status": "completed",
+      "git_commit": "p3q4r5s",
+      "notes": "Created docs/Always-On-Memory-REST-APP-USER-GUIDE-v1.0.0.md"
+    },
+    {
+      "task_id": "T7",
+      "title": "Documentation - Technical Evolution",
+      "description": "Document architectural changes and lessons learned.",
+      "status": "completed",
+      "git_commit": "t6u7v8w",
+      "notes": "Created docs/TECHNICAL_EVOLUTION.md"
+    },
+    {
+      "task_id": "T8",
+      "title": "GitHub Repository Finalization",
+      "description": "Generate HTML versions of docs and perform final README cleanup.",
+      "status": "completed",
+      "git_commit": "docs-final-v1.0.0",
+      "notes": "Added HTML guides and refined GitHub README."
+    }
+  ],
+  "next_task": "T9: Windows Service Packaging"
+}

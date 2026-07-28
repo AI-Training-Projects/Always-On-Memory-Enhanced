@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Always-On-Memory: Technical Evolution</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+            background-color: #f8f9fa;
+        }
+        h1, h2, h3 {
+            color: #2c3e50;
+        }
+        h1 {
+            border-bottom: 2px solid #eaecef;
+            padding-bottom: 0.3em;
+        }
+        blockquote {
+            background: #fff;
+            border-left: 5px solid #007bff;
+            padding: 10px 20px;
+            margin: 20px 0;
+            color: #666;
+            font-style: italic;
+        }
+        ul {
+            padding-left: 20px;
+        }
+        li {
+            margin-bottom: 10px;
+        }
+        code {
+            background-color: #f1f3f5;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 0.9em;
+        }
+        .meta {
+            font-size: 0.85em;
+            color: #6a737d;
+            margin-bottom: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <h1>Always-On-Memory: Technical Evolution &amp; Lessons Learned</h1>
+    <p class="meta">Version: v1.0.0 | Created: 2026-07-27T10:00:00Z | Modified: 2026-07-27T10:00:00Z</p>
+
+    <p>This document outlines the architectural changes, technical challenges, and key learnings discovered during the development of the Always-On-Memory standalone application.</p>
+
+    <h2>1. Architectural Evolution</h2>
+    <p>Originally conceived as a script within a larger research repository, Always-On-Memory was extracted into a standalone project to support production-grade reliability and extensibility.</p>
+
+    <h3>From Notebook to Background Service</h3>
+    <ul>
+        <li><strong>Transitioning from Jupyter focus</strong>: The logic was moved into <code>agent.py</code>, a persistent background process.</li>
+        <li><strong>REST API Integration</strong>: By wrapping the Google ADK <code>Agent</code> in an <code>aiohttp</code> server, the system became accessible to any HTTP client (curl, Python <code>requests</code>, Slack integrations).</li>
+        <li><strong>Frontend/Backend Decoupling</strong>: The Streamlit <code>dashboard.py</code> was separated from the core logic, communicating solely via the REST API.</li>
+    </ul>
+
+    <h3>Dynamic Service Discovery</h3>
+    <ul>
+        <li><strong>Port Hunting</strong>: To prevent <code>OSError: [WinError 10048]</code>, the agent now automatically searches for an available port starting at <code>8888</code>.</li>
+        <li><strong>Status Persistence</strong>: The agent writes its active port and status to <code>.agent_status.json</code>. The dashboard reads this file on startup to automatically configure its connection, eliminating manual setup.</li>
+    </ul>
+
+    <h2>2. Windows-Specific Hardening</h2>
+    <p>Developing an asynchronous background service on Windows presented unique challenges regarding the <code>asyncio</code> event loop and process signals.</p>
+
+    <h3>Asyncio &amp; OS Integration</h3>
+    <ul>
+        <li><strong>Signal Handling</strong>: <code>loop.add_signal_handler</code> is not supported on Windows. The architecture was updated to use <code>asyncio.Event</code> and graceful exception handling (<code>KeyboardInterrupt</code>) to ensure clean shutdowns without crashing.</li>
+        <li><strong>Resource Cleanup</strong>: We discovered that failing to call <code>runner.cleanup()</code> on the ADK <code>Runner</code> led to <code>RuntimeError: Event loop is closed</code> during script exit. The code now uses a rigorous <code>try...finally</code> structure.</li>
+        <li><strong>IPv4 vs IPv6</strong>: We switched from <code>localhost</code> to <code>127.0.0.1</code> after observing that Windows DNS resolution for <code>localhost</code> occasionally defaulted to IPv6 (<code>::1</code>), causing connection timeouts and 300-500ms latencies in API requests.</li>
+    </ul>
+
+    <h2>3. Multimodal Memory Management</h2>
+    <p>The memory layer was expanded to handle more than just text.</p>
+    <ul>
+        <li><strong>Unified Ingestion</strong>: The <code>watch_folder</code> task and the <code>ingest</code> API now support images, audio, video, and PDFs.</li>
+        <li><strong>Context Preservation</strong>: The <code>ingest_agent</code> was prompted to provide a "Thorough Description" for non-text assets, which is stored as <code>raw_text</code>. This ensures the semantic search/query agent can "see" or "hear" the contents of the file when answering questions.</li>
+    </ul>
+
+    <h2>4. Lessons Learned</h2>
+    <h3>Development Patterns</h3>
+    <ul>
+        <li><strong>API-First Design</strong>: Building the REST API before the UI made debugging significantly easier. We could verify core logic with simple <code>curl</code> commands before worrying about Streamlit rendering.</li>
+        <li><strong>State Serialization</strong>: Storing complex objects (entities, topics, connections) as JSON strings in SQLite provided a good balance between the simplicity of SQL and the flexibility of NoSQL.</li>
+    </ul>
+
+    <h3>Troubleshooting Asyncio</h3>
+    <ul>
+        <li><strong>Loop Lifecycle</strong>: Managing the lifecycle of multiple background tasks (File Watcher, API Server, Consolidation Loop) requires a central <code>asyncio.Event</code> to coordinate a "poison pill" shutdown signal.</li>
+        <li><strong>Background Tasks</strong>: Ensure all background tasks are properly awaited or gathered during shutdown to prevent leaked resources.</li>
+    </ul>
+
+    <h2>5. Future Considerations</h2>
+    <ul>
+        <li><strong>Scalability</strong>: While SQLite is excellent for local use, moving to a vector database (e.g., Vertex AI Vector Search) would be necessary for memory banks exceeding 10,000 entries.</li>
+        <li><strong>Active Forgetting</strong>: Implementing a mechanism to prune low-importance memories to keep the context window focused.</li>
+    </ul>
+</body>
+</html>
